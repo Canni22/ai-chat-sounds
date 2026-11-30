@@ -1,0 +1,66 @@
+{
+  "name": "ai-chat-sounds",
+  "version": "0.1.0",
+  "description": "Sound cues for AI chat interfaces: send, thinking, streaming, done, tool calls, errors and voice. Off until users turn them on.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./react": {
+      "types": "./src/react.d.ts",
+      "default": "./src/react.js"
+    },
+    "./sounds/*": "./sounds/*"
+  },
+  "bin": {
+    "ai-chat-sounds": "bin/ai-chat-sounds.mjs"
+  },
+  "files": [
+    "src",
+    "sounds",
+    "bin"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "render": "node synth/render.mjs",
+    "check": "node synth/render.mjs --check",
+    "test": "node --test \"test/*.test.mjs\"",
+    "dev": "node scripts/serve.mjs"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "ui-sounds",
+    "sound-effects",
+    "chat",
+    "chatbot",
+    "ai",
+    "llm",
+    "accessibility",
+    "a11y",
+    "web-audio",
+    "react",
+    "sound-design"
+  ],
+  "author": "Canni (https://github.com/Canni22)",
+  "license": "(MIT AND CC-BY-4.0)",
+  "homepage": "https://canni22.github.io/ai-chat-sounds/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Canni22/ai-chat-sounds.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Canni22/ai-chat-sounds/issues"
+  }
+}

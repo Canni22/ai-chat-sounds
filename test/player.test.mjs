@@ -1,0 +1,202 @@
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+
+// A minimal stand-in for the browser: Web Audio, fetch, localStorage, matchMedia.
+class Param {
+  constructor(value) {
+    this.value = value;
+  }
+  setValueAtTime(v) {
+    this.value = v;
+  }
+  linearRampToValueAtTime(v) {
+    this.value = v;
+  }
+}
+class Source {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.playbackRate = new Param(1);
+    this.loop = false;
+    this.stopped = false;
+  }
+  connect(node) {
+    return node;
+  }
+  start() {
+    this.ctx.started.push(this);
+  }
+  stop() {
+    this.stopped = true;
+    this.onended?.();
+  }
+}
+class Context {
+  constructor() {
+    this.state = 'running';
+    this.currentTime = 0;
+    this.destination = {};
+    this.started = [];
+    Context.last = this;
+  }
+  createGain() {
+    return { gain: new Param(1), connect: (n) => n };
+  }
+  createBufferSource() {
+    return new Source(this);
+  }
+  decodeAudioData(data) {
+    return Promise.resolve({ duration: 0.1, data });
+  }
+  resume() {
+    return Promise.resolve();
+  }
+  close() {}
+}
+
+let fetched;
+let media;
+beforeEach(() => {
+  fetched = [];
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+  };
+  globalThis.AudioContext = Context;
+  globalThis.fetch = async (url) => {
+    fetched.push(url);
+    return { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(8) };
+  };
+  media = { matches: false, listeners: [], addEventListener: (t, fn) => media.listeners.push(fn), removeEventListener() {} };
+  globalThis.matchMedia = () => media;
+});
+
+const { createChatSounds, CUES, FAMILIES } = await import('../src/index.js');
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test('needs a baseUrl', () => {
+  assert.throws(() => createChatSounds({}), /baseUrl/);
+});
+
+test('is off by default and plays nothing', async () => {
+  const s = createChatSounds({ baseUrl: '/sounds' });
+  assert.equal(s.getState().enabled, false);
+  assert.equal(await s.play('message-send'), false);
+  assert.equal(fetched.length, 0);
+});
+
+test('plays from <baseUrl>/<family>/<cue>.wav once enabled', async () => {
+  const s = createChatSounds({ baseUrl: '/sounds' });
+  s.setEnabled(true);
+  assert.equal(await s.play('message-send'), true);
+  assert.deepEqual(fetched, ['/sounds/soft/message-send.wav']);
+  s.setFamily('bright');
+  await wait(70); // past the rate limit of this cue
+  await s.play('message-send');
+  assert.equal(fetched[1], '/sounds/bright/message-send.wav');
+});
+
+test('remembers the user choice', () => {
+  const a = createChatSounds({ baseUrl: '/s' });
+  a.setEnabled(true);
+  a.setVolume(0.3);
+  a.setFamily('bright');
+  const b = createChatSounds({ baseUrl: '/s' });
+  assert.deepEqual({ ...b.getState() }, { enabled: true, volume: 0.3, family: 'bright', reducedMotion: false });
+});
+
+test('does not persist when persist is false', () => {
+  createChatSounds({ baseUrl: '/s', persist: false }).setEnabled(true);
+  assert.equal(createChatSounds({ baseUrl: '/s' }).getState().enabled, false);
+});
+
+test('rate-limits repeated cues', async () => {
+  const s = createChatSounds({ baseUrl: '/s', enabled: true });
+  assert.equal(await s.play('stream-tick'), true);
+  assert.equal(await s.play('stream-tick'), false);
+  await wait(130);
+  assert.equal(await s.play('stream-tick'), true);
+});
+
+test('loops stop by themselves', async () => {
+  const s = createChatSounds({ baseUrl: '/s', enabled: true, maxLoopMs: 40 });
+  await s.play('thinking');
+  const source = Context.last.started.at(-1);
+  assert.equal(source.loop, true);
+  assert.equal(source.stopped, false);
+  await wait(70);
+  assert.equal(source.stopped, true);
+});
+
+test('loops never run longer than 3 seconds, whatever the option says', async () => {
+  const s = createChatSounds({ baseUrl: '/s', enabled: true, maxLoopMs: 60000 });
+  const realSetTimeout = globalThis.setTimeout;
+  let delay;
+  globalThis.setTimeout = (fn, ms) => {
+    delay = ms;
+    return realSetTimeout(() => {}, 0);
+  };
+  try {
+    await s.play('listening');
+  } finally {
+    globalThis.setTimeout = realSetTimeout;
+  }
+  assert.equal(delay, 3000);
+});
+
+test('turning sound off stops running loops', async () => {
+  const s = createChatSounds({ baseUrl: '/s', enabled: true });
+  await s.play('thinking');
+  const source = Context.last.started.at(-1);
+  s.setEnabled(false);
+  assert.equal(source.stopped, true);
+});
+
+test('reduced motion: no loops and no ticks, other cues still play', async () => {
+  media.matches = true;
+  const s = createChatSounds({ baseUrl: '/s', enabled: true });
+  assert.equal(s.getState().reducedMotion, true);
+  assert.equal(await s.play('thinking'), false);
+  assert.equal(await s.play('stream-tick'), false);
+  assert.equal(await s.play('answer-complete'), true);
+});
+
+test('reduced motion "mute" silences everything, "ignore" changes nothing', async () => {
+  media.matches = true;
+  const muted = createChatSounds({ baseUrl: '/s', enabled: true, reducedMotion: 'mute', persist: false });
+  assert.equal(await muted.play('answer-complete'), false);
+  const ignored = createChatSounds({ baseUrl: '/s', enabled: true, reducedMotion: 'ignore', persist: false });
+  assert.equal(ignored.getState().reducedMotion, false);
+  assert.equal(await ignored.play('thinking'), true);
+});
+
+test('force plays a preview while sound is off', async () => {
+  const s = createChatSounds({ baseUrl: '/s' });
+  assert.equal(await s.play('notification', { force: true }), true);
+});
+
+test('unknown cues and families throw', async () => {
+  const s = createChatSounds({ baseUrl: '/s', enabled: true });
+  await assert.rejects(() => s.play('nope'), /unknown cue/);
+  assert.throws(() => s.setFamily('loud'), /unknown family/);
+});
+
+test('subscribers get a new state object on every change', () => {
+  const s = createChatSounds({ baseUrl: '/s' });
+  const seen = [];
+  const off = s.subscribe((st) => seen.push(st));
+  const before = s.getState();
+  s.setVolume(0.2);
+  off();
+  s.setVolume(0.4);
+  assert.equal(seen.length, 1);
+  assert.notEqual(before, s.getState());
+});
+
+test('the metadata lists every cue for every family', () => {
+  assert.deepEqual(FAMILIES, ['soft', 'bright']);
+  assert.equal(CUES.length, 26);
+  for (const c of CUES) for (const f of FAMILIES) assert.ok(c.seconds[f] > 0, `${c.name} ${f}`);
+  assert.deepEqual(CUES.filter((c) => c.loop).map((c) => c.name), ['thinking', 'listening']);
+});

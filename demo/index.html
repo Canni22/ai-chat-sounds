@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Chat Sounds: sound cues for AI chat interfaces</title>
+  <meta name="description" content="26 short, quiet sound cues for AI chat interfaces: send, thinking, streaming, done, tool calls, approvals, errors and voice. Off until users turn them on.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%278%27 fill=%27%234338ca%27/%3E%3Cpath d=%27M9 13v6M14 10v12M19 12v8M24 14v4%27 stroke=%27white%27 stroke-width=%272.5%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-row">
+      <p class="brand"><a href="./">AI Chat Sounds</a></p>
+      <nav aria-label="Sections">
+        <ul>
+          <li><a href="#chat">Try the chat</a></li>
+          <li><a href="#library">All sounds</a></li>
+          <li><a href="#use">Use it</a></li>
+          <li><a href="#accessibility">Accessibility</a></li>
+          <li><a href="https://github.com/Canni22/ai-chat-sounds">GitHub</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="wrap hero" aria-labelledby="title">
+      <h1 id="title">Sound for the new moments in AI chats</h1>
+      <p class="lead">Send, thinking, streaming, done, tool calls, approvals, errors and voice. 26 short, quiet cues from one sound family, off until your users turn them on.</p>
+      <p class="meta">Free to use · Code: MIT · Sounds: CC BY 4.0 · Web and React</p>
+    </section>
+
+    <section class="wrap panel" aria-labelledby="settings-title">
+      <h2 id="settings-title">Sound settings</h2>
+      <div class="settings">
+        <div class="setting">
+          <button type="button" id="sound-switch" class="switch" role="switch" aria-checked="false" aria-describedby="sound-hint">
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            <span class="switch-label">Sound</span>
+          </button>
+          <p id="sound-hint" class="hint">Off by default. Your choice is saved in this browser.</p>
+        </div>
+        <div class="setting">
+          <label for="volume">Volume</label>
+          <div class="range-row">
+            <input id="volume" type="range" min="0" max="100" step="5" value="70">
+            <output id="volume-out" for="volume">70%</output>
+          </div>
+        </div>
+        <fieldset class="setting family">
+          <legend>Sound family</legend>
+          <label><input type="radio" name="family" value="soft" checked> Soft <span class="hint">marimba, felt, kalimba</span></label>
+          <label><input type="radio" name="family" value="bright"> Bright <span class="hint">glass, celesta, bell</span></label>
+        </fieldset>
+      </div>
+      <p id="motion-note" class="note" hidden>Your system asks for reduced motion. Sounds play at half volume, and loops and ticks are skipped.</p>
+    </section>
+
+    <section id="chat" class="wrap" aria-labelledby="chat-title">
+      <h2 id="chat-title">Try the chat</h2>
+      <p>A pretend assistant: no AI, nothing leaves your browser. Every moment has a sound <em>and</em> a visible state, and screen readers get the same information as a short message.</p>
+
+      <div class="chat">
+        <div class="chat-bar">
+          <p id="chat-status" class="status" role="status"><span class="dot" aria-hidden="true"></span><span id="status-text">Ready</span></p>
+          <button type="button" id="online" class="chip" aria-pressed="false">Go offline</button>
+        </div>
+
+        <ol id="log" class="log" aria-label="Conversation"></ol>
+
+        <div class="scenarios" role="group" aria-labelledby="scenario-label">
+          <p id="scenario-label" class="hint">Try a moment:</p>
+          <button type="button" class="chip" data-scenario="tool">Use a tool</button>
+          <button type="button" class="chip" data-scenario="approval">Ask for approval</button>
+          <button type="button" class="chip" data-scenario="error">Fail</button>
+          <button type="button" class="chip" data-scenario="limit">Hit the limit</button>
+        </div>
+
+        <form id="composer" class="composer">
+          <label for="message">Message</label>
+          <div id="attachments" class="attachments"></div>
+          <textarea id="message" rows="2" placeholder="Ask about sound design" aria-describedby="composer-hint"></textarea>
+          <p id="composer-hint" class="hint">Enter sends, Shift + Enter adds a line.</p>
+          <div class="composer-actions">
+            <button type="button" id="attach" class="ghost">Attach</button>
+            <button type="button" id="mic" class="ghost" aria-pressed="false">Speak</button>
+            <button type="submit" id="send" class="primary">Send</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <section id="library" class="wrap" aria-labelledby="library-title">
+      <h2 id="library-title">All 26 sounds</h2>
+      <p>Preview buttons play even when sound is off, because you asked for them. Download any file, or all of them from the <a href="https://github.com/Canni22/ai-chat-sounds/releases">releases</a>.</p>
+      <div id="cue-groups"></div>
+    </section>
+
+    <section id="use" class="wrap" aria-labelledby="use-title">
+      <h2 id="use-title">Use it</h2>
+      <ol class="steps">
+        <li>
+          <p>Install and copy the sound files into your public folder:</p>
+<pre><code>npm install ai-chat-sounds
+npx ai-chat-sounds copy public/sounds</code></pre>
+        </li>
+        <li>
+          <p>Create the player once, give users a switch, play cues:</p>
+<pre><code>import { createChatSounds } from 'ai-chat-sounds'
+
+const sounds = createChatSounds({ baseUrl: '/sounds' }) // off until the user opts in
+
+soundSwitch.onclick = () =&gt; sounds.setEnabled(!sounds.getState().enabled)
+
+sounds.play('message-send')
+sounds.play('thinking')        // loops, stops by itself after 3 s
+sounds.stop('thinking')
+sounds.play('answer-complete')</code></pre>
+        </li>
+        <li>
+          <p>In React:</p>
+<pre><code>import { useChatSounds } from 'ai-chat-sounds/react'
+
+function SoundSwitch() {
+  const { enabled, setEnabled } = useChatSounds(sounds)
+  return (
+    &lt;button role="switch" aria-checked={enabled} onClick={() =&gt; setEnabled(!enabled)}&gt;
+      Sound
+    &lt;/button&gt;
+  )
+}</code></pre>
+        </li>
+        <li>
+          <p>Give credit, for example on your about or credits page:</p>
+          <p class="credit" id="credit-line">"AI Chat Sounds" by Canni (Code Labor), https://github.com/Canni22/ai-chat-sounds, CC BY 4.0</p>
+          <button type="button" id="copy-credit" class="ghost">Copy credit line</button>
+        </li>
+      </ol>
+    </section>
+
+    <section id="accessibility" class="wrap" aria-labelledby="a11y-title">
+      <h2 id="a11y-title">Accessibility</h2>
+      <ul class="rules">
+        <li><strong>Off by default.</strong> Users turn sound on. The choice, volume and family are remembered.</li>
+        <li><strong>Never the only signal.</strong> Every sound goes with a visible state and a status message for screen readers (WCAG 4.1.3 Status Messages, 1.3.3 Sensory Characteristics).</li>
+        <li><strong>Loops stop by themselves</strong> after 3 seconds at most and stop at once when sound is turned off (WCAG 1.4.2 Audio Control).</li>
+        <li><strong>Reduced motion respected.</strong> When the system asks for it: half volume, no loops, no ticks.</li>
+        <li><strong>Quiet and short.</strong> Each role has a fixed level, so a tick never gets as loud as a notification. Streaming ticks are rate-limited.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <p>Made by <a href="https://github.com/Canni22">Canni</a>, designer and sound specialist at <a href="https://code-labor.com/?utm_source=github&amp;utm_medium=demo&amp;utm_campaign=ai-chat-sounds">Code Labor</a>.</p>
+      <p>Need an AI assistant, an app or an accessible website? <a href="https://code-labor.com/?utm_source=github&amp;utm_medium=demo&amp;utm_campaign=ai-chat-sounds#kontakt">Talk to Code Labor</a>.</p>
+      <p class="hint">Code: MIT. Sounds: CC BY 4.0. Synthesized in code, no samples.</p>
+    </div>
+  </footer>
+</body>
+</html>
