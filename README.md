@@ -1,3 +1,5 @@
+<a href="https://canni22.github.io/ai-chat-sounds/"><img src=".github/social-preview.png" alt="AI Chat Sounds: sound cues for AI chat interfaces, by Canni at Code Labor"></a>
+
 # AI Chat Sounds
 
 Sound cues for AI chat interfaces: send, thinking, streaming, done, tool calls, approvals, errors and voice.
