@@ -1,0 +1,16 @@
+name: Sound request
+description: Suggest a sound for a moment in AI chat interfaces
+labels: ["sound request"]
+body:
+  - type: input
+    id: moment
+    attributes:
+      label: Which moment should it mark?
+      placeholder: "e.g. \"the agent starts a web search\""
+    validations:
+      required: true
+  - type: textarea
+    id: feel
+    attributes:
+      label: How should it feel?
+      description: Short or long, soft or clear, a reference sound you like
