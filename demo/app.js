@@ -11,8 +11,11 @@ const soundSwitch = $('#sound-switch');
 const volume = $('#volume');
 const volumeOut = $('#volume-out');
 
+const chatSound = $('#chat-sound');
+
 function render(state) {
   soundSwitch.setAttribute('aria-checked', String(state.enabled));
+  chatSound.setAttribute('aria-checked', String(state.enabled));
   volume.value = Math.round(state.volume * 100);
   volumeOut.textContent = `${volume.value}%`;
   for (const radio of document.querySelectorAll('input[name="family"]')) radio.checked = radio.value === state.family;
@@ -21,12 +24,14 @@ function render(state) {
 sounds.subscribe(render);
 render(sounds.getState());
 
-soundSwitch.addEventListener('click', () => {
+function toggleSound() {
   const on = !sounds.getState().enabled;
   sounds.setEnabled(on);
   if (on) sounds.play('toggle-on');
   announce(on ? 'Sound on' : 'Sound off');
-});
+}
+soundSwitch.addEventListener('click', toggleSound);
+chatSound.addEventListener('click', toggleSound);
 volume.addEventListener('input', () => {
   volumeOut.textContent = `${volume.value}%`;
 });
@@ -51,13 +56,25 @@ const input = $('#message');
 const attachments = $('#attachments');
 const onlineBtn = $('#online');
 const micBtn = $('#mic');
+const sendBtn = $('#send');
 let offline = false;
 let busy = false;
+let awaitingApproval = false;
 const queue = [];
 
 function setStatus(text, kind = 'idle') {
   statusText.textContent = text;
   statusBox.dataset.kind = kind;
+}
+
+function setBusy(value) {
+  busy = value;
+  sendBtn.setAttribute('aria-disabled', String(value));
+}
+
+/** Keep newly added controls in view. */
+function reveal() {
+  log.scrollTop = log.scrollHeight;
 }
 
 function addMessage(who, text = '') {
@@ -91,6 +108,7 @@ function addCopyButton(li) {
     }
   });
   li.append(btn);
+  reveal();
 }
 
 async function think(ms) {
@@ -140,9 +158,9 @@ const ANSWERS = {
   retry: 'Second try worked. Errors get a low, soft sound, and retry a quick rising one, so the two never get mixed up.',
 };
 
-// Each flow ends by setting busy = false (approval waits for the user's decision first).
+// Each flow ends with setBusy(false) (approval waits for the user's decision first).
 async function respond(kind) {
-  busy = true;
+  setBusy(true);
   if (kind === 'approval') {
     await think(600);
     askApproval();
@@ -166,12 +184,13 @@ async function respond(kind) {
     await think(1200);
     await stream(kind === 'voice' ? ANSWERS.voice : ANSWERS.default);
   }
-  busy = false;
+  setBusy(false);
 }
 
 function askApproval() {
   sounds.play('approval-needed');
   setStatus('Waiting for your approval', 'warn');
+  awaitingApproval = true;
   const li = addMessage('assistant', 'I would delete your 3 old drafts. Should I go ahead?');
   const row = document.createElement('div');
   row.className = 'actions';
@@ -179,9 +198,12 @@ function askApproval() {
   const no = Object.assign(document.createElement('button'), { type: 'button', className: 'ghost small', textContent: 'Decline' });
   row.append(yes, no);
   li.append(row);
+  reveal();
   announce('The assistant needs your approval: delete 3 old drafts?');
   const done = async (approved) => {
+    awaitingApproval = false;
     row.remove();
+    input.focus();
     sounds.play('tap');
     if (approved) {
       await tool('Deleting drafts', 900);
@@ -189,7 +211,7 @@ function askApproval() {
     } else {
       await stream('Okay, nothing was deleted.');
     }
-    busy = false;
+    setBusy(false);
   };
   yes.addEventListener('click', () => done(true));
   no.addEventListener('click', () => done(false));
@@ -201,22 +223,27 @@ function fail() {
   const li = addMessage('note', 'The pretend server did not answer.');
   const retry = Object.assign(document.createElement('button'), { type: 'button', className: 'ghost small', textContent: 'Try again' });
   li.append(retry);
+  reveal();
   announce('Error: the server did not answer. You can try again.');
   retry.addEventListener('click', async () => {
+    if (busy) return;
     retry.remove();
+    input.focus();
     sounds.play('retry');
+    setBusy(true);
     await think(900);
     await stream(ANSWERS.retry);
-    busy = false;
+    setBusy(false);
   });
-  busy = false;
+  setBusy(false);
 }
 
+/** Returns true if the message was accepted (sent or queued), so the caller may clear the input. */
 function send(text, kind = 'default') {
-  if (!text.trim()) return;
+  if (!text.trim()) return false;
   if (busy) {
-    setStatus('One moment: the assistant is still answering', 'busy');
-    return;
+    setStatus(awaitingApproval ? 'Approve or decline the request above first' : 'One moment: the assistant is still answering', 'warn');
+    return false;
   }
   const li = addMessage('user', text.trim());
   for (const chip of [...attachments.children]) li.append(chip);
@@ -224,17 +251,17 @@ function send(text, kind = 'default') {
     li.classList.add('waiting');
     li.append(Object.assign(document.createElement('span'), { className: 'hint', textContent: 'Waiting to send' }));
     queue.push({ li, kind });
-    setStatus('Offline: your message waits until you are back', 'warn');
-    return;
+    setStatus('Offline: your messages wait until you are back', 'warn');
+    return true;
   }
   sounds.play('message-send');
   respond(kind);
+  return true;
 }
 
 form.addEventListener('submit', (e) => {
   e.preventDefault();
-  send(input.value);
-  input.value = '';
+  if (send(input.value)) input.value = '';
 });
 input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
@@ -283,7 +310,6 @@ micBtn.addEventListener('click', async () => {
 onlineBtn.addEventListener('click', () => {
   offline = !offline;
   onlineBtn.setAttribute('aria-pressed', String(offline));
-  onlineBtn.textContent = offline ? 'Go online' : 'Go offline';
   if (offline) {
     sounds.play('offline');
     setStatus('Offline', 'warn');
@@ -292,20 +318,22 @@ onlineBtn.addEventListener('click', () => {
     sounds.play('back-online');
     setStatus('Back online', 'done');
     announce('Back online');
-    const next = queue.shift();
-    queue.length = 0;
-    if (next) {
-      next.li.classList.remove('waiting');
-      next.li.querySelector('.hint')?.remove();
+    // Everything that waited is sent now; the assistant answers once, like in a real chat.
+    const waiting = queue.splice(0);
+    if (waiting.length) {
       setTimeout(() => {
+        for (const { li } of waiting) {
+          li.classList.remove('waiting');
+          li.querySelector('.hint')?.remove();
+        }
         sounds.play('message-send');
-        respond(next.kind);
+        respond(waiting.at(-1).kind);
       }, 500);
     }
   }
 });
 
-addMessage('assistant', 'Hi! Turn sound on above, then send a message or try one of the moments below.');
+addMessage('assistant', 'Hi! Turn on Sound in the bar above this chat, then send a message or try one of the moments below.');
 
 /* ---------- Library ---------- */
 
@@ -326,22 +354,35 @@ for (const group of [...new Set(CUES.map((c) => c.group))]) {
       <div class="cue-actions"></div>`;
     const actions = li.querySelector('.cue-actions');
     for (const family of FAMILIES) {
+      const pair = document.createElement('span');
+      pair.className = 'pair';
+      const label = `Play ${family}`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'ghost small';
-      btn.textContent = `Play ${family}`;
-      btn.setAttribute('aria-label', `Play ${cue.name}, ${family}, ${cue.seconds[family].toFixed(1)} seconds`);
+      btn.textContent = label;
+      // the visible label comes first, so voice control users can say what they see (WCAG 2.5.3)
+      btn.setAttribute('aria-label', `${label}: ${cue.name}, ${cue.seconds[family].toFixed(1)} seconds`);
       btn.addEventListener('click', async () => {
-        await sounds.play(cue.name, { force: true, family });
-        if (cue.loop) setTimeout(() => sounds.stop(cue.name), 2500);
+        const played = await sounds.play(cue.name, { force: true, family });
+        if (!played) {
+          btn.textContent = "Couldn't load";
+          setTimeout(() => (btn.textContent = label), 2000);
+          return;
+        }
+        const ms = cue.loop ? 2500 : cue.seconds[family] * 1000;
+        btn.classList.add('is-playing');
+        setTimeout(() => btn.classList.remove('is-playing'), ms);
+        if (cue.loop) setTimeout(() => sounds.stop(cue.name), ms);
       });
       const dl = document.createElement('a');
       dl.href = `./sounds/${family}/${cue.name}.wav`;
       dl.download = `${cue.name}-${family}.wav`;
       dl.className = 'download';
-      dl.textContent = 'WAV';
-      dl.setAttribute('aria-label', `Download ${cue.name}, ${family}, WAV`);
-      actions.append(btn, dl);
+      dl.textContent = `${family}.wav`;
+      dl.setAttribute('aria-label', `Download ${cue.name}, ${family}.wav`);
+      pair.append(btn, dl);
+      actions.append(pair);
     }
     list.append(li);
   }
@@ -349,12 +390,17 @@ for (const group of [...new Set(CUES.map((c) => c.group))]) {
   groups.append(section);
 }
 
-$('#copy-credit').addEventListener('click', async () => {
+const copyCredit = $('#copy-credit');
+copyCredit.addEventListener('click', async () => {
+  const label = 'Copy credit line';
   try {
     await navigator.clipboard.writeText($('#credit-line').textContent);
     sounds.play('copy');
+    copyCredit.textContent = 'Copied';
     announce('Credit line copied');
   } catch {
+    copyCredit.textContent = 'Select the text above to copy it';
     announce('Copying is not allowed here. Select the text above instead.');
   }
+  setTimeout(() => (copyCredit.textContent = label), 2500);
 });

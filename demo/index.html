@@ -58,7 +58,7 @@
           <label><input type="radio" name="family" value="bright"> Bright <span class="hint">glass, celesta, bell</span></label>
         </fieldset>
       </div>
-      <p id="motion-note" class="note" hidden>Your system asks for reduced motion. Sounds play at half volume, and loops and ticks are skipped.</p>
+      <p id="motion-note" class="callout" hidden>Your system asks for reduced motion. Sounds play at half volume, and loops and ticks are skipped.</p>
     </section>
 
     <section id="chat" class="wrap" aria-labelledby="chat-title">
@@ -68,7 +68,10 @@
       <div class="chat">
         <div class="chat-bar">
           <p id="chat-status" class="status" role="status"><span class="dot" aria-hidden="true"></span><span id="status-text">Ready</span></p>
-          <button type="button" id="online" class="chip" aria-pressed="false">Go offline</button>
+          <div class="bar-actions">
+            <button type="button" id="chat-sound" class="chip" role="switch" aria-checked="false">Sound</button>
+            <button type="button" id="online" class="chip" aria-pressed="false">Offline</button>
+          </div>
         </div>
 
         <ol id="log" class="log" aria-label="Conversation"></ol>
@@ -77,7 +80,7 @@
           <p id="scenario-label" class="hint">Try a moment:</p>
           <button type="button" class="chip" data-scenario="tool">Use a tool</button>
           <button type="button" class="chip" data-scenario="approval">Ask for approval</button>
-          <button type="button" class="chip" data-scenario="error">Fail</button>
+          <button type="button" class="chip" data-scenario="error">Show an error</button>
           <button type="button" class="chip" data-scenario="limit">Hit the limit</button>
         </div>
 
@@ -97,7 +100,7 @@
 
     <section id="library" class="wrap" aria-labelledby="library-title">
       <h2 id="library-title">All 26 sounds</h2>
-      <p>Preview buttons play even when sound is off, because you asked for them. Download any file, or all of them from the <a href="https://github.com/Canni22/ai-chat-sounds/releases">releases</a>.</p>
+      <p>Play buttons work even when sound is off, because you asked for them. Download any sound, or all of them from the <a href="https://github.com/Canni22/ai-chat-sounds/releases">releases</a>.</p>
       <div id="cue-groups"></div>
     </section>
 

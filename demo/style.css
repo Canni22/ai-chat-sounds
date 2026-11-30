@@ -55,7 +55,6 @@ a {
 :focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 2px;
-  border-radius: 6px;
 }
 
 .wrap {
@@ -121,12 +120,14 @@ h1 {
 }
 
 h2 {
+  line-height: 1.25;
   font-size: 1.5rem;
   margin: 3rem 0 0.75rem;
 }
 
 h3 {
-  font-size: 1.1rem;
+  line-height: 1.25;
+  font-size: 1.25rem;
   margin: 1.75rem 0 0.5rem;
 }
 
@@ -191,7 +192,7 @@ input[type='radio'] {
   accent-color: var(--accent);
 }
 
-.note {
+.callout {
   border-left: 4px solid var(--warn);
   padding: 0.5rem 0.75rem;
   background: var(--surface);
@@ -239,12 +240,13 @@ input[type='radio'] {
   transform: translateX(1.25rem);
 }
 
+/* The visible on/off is decoration (alt text ''), so the accessible name stays "Sound" and the state comes from aria-checked. */
 .switch[aria-checked='true'] .switch-label::after {
-  content: ' on';
+  content: ' on' / '';
 }
 
 .switch[aria-checked='false'] .switch-label::after {
-  content: ' off';
+  content: ' off' / '';
 }
 
 /* Buttons */
@@ -268,22 +270,59 @@ button {
   font-weight: 600;
 }
 
-.ghost,
-.chip {
+.ghost {
   background: transparent;
   color: var(--accent);
 }
 
+/* chips are quieter than buttons, so the area keeps one strong accent */
+.chip {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--muted);
+  white-space: nowrap;
+}
+
 .chip[aria-pressed='true'],
 .ghost[aria-pressed='true'] {
+  background: var(--bot);
+  border-color: var(--text);
+  color: var(--text);
+}
+
+.chip[role='switch']::after {
+  content: ' off' / '';
+}
+
+.chip[role='switch'][aria-checked='true'] {
   background: var(--accent);
+  border-color: var(--accent);
   color: var(--on-accent);
+}
+
+.chip[role='switch'][aria-checked='true']::after {
+  content: ' on' / '';
+}
+
+.ghost:hover,
+.chip:hover {
+  background: var(--bot);
+}
+
+.chip[role='switch'][aria-checked='true']:hover,
+.primary:hover {
+  background: color-mix(in srgb, var(--accent) 85%, var(--text));
+}
+
+[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .small {
   min-height: 2.25rem;
-  padding: 0.25rem 0.85rem;
-  font-size: 0.9rem;
+  padding: 0.25rem 0.75rem;
+  font-size: 0.875rem;
 }
 
 /* Chat */
@@ -297,6 +336,7 @@ button {
 
 .chat-bar {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
@@ -383,8 +423,20 @@ button {
   font-size: 0.92rem;
 }
 
-.msg.waiting {
-  opacity: 0.75;
+/* queued while offline: an outline instead of opacity keeps every text readable */
+.msg.user.waiting {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px dashed var(--accent);
+}
+
+.msg .hint {
+  display: block;
+  margin-top: 0.25rem;
+}
+
+.msg.user .attachment {
+  border-color: currentColor;
 }
 
 .msg button {
@@ -491,11 +543,23 @@ textarea {
   flex: 1;
 }
 
+.pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+.is-playing {
+  background: var(--bot);
+  border-color: var(--text);
+}
+
 .cue-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem 0.6rem;
+  gap: 0.5rem 1rem;
 }
 
 .download {
@@ -567,4 +631,26 @@ pre {
     forced-color-adjust: none;
     border: 1px solid CanvasText;
   }
+}
+
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.bar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+#volume-out {
+  min-width: 4ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+main p,
+.rules {
+  max-width: 68ch;
 }
