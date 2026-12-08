@@ -25,11 +25,11 @@ Two families with the same recipes:
 ## Install
 
 ```sh
-npm install ai-chat-sounds
+npm install github:Canni22/ai-chat-sounds
 npx ai-chat-sounds copy public/sounds
 ```
 
-The second line copies the sound files into your public folder. Then:
+The package is not on npm yet, so the first line installs it from GitHub. The second line copies the sound files into your public folder. Then:
 
 ```js
 import { createChatSounds } from 'ai-chat-sounds'
@@ -164,7 +164,7 @@ Sound design: [Canni](https://github.com/Canni22).
 
 ---
 
-<sub>Made by [Canni](https://github.com/Canni22), designer and sound specialist at
+<sub>Made by [Canni](https://github.com/Canni22), design engineer at
 [Code Labor](https://code-labor.com/?utm_source=github&utm_medium=repo&utm_campaign=ai-chat-sounds):
 AI solutions, apps & software, built secure, ready to use.
 Need an AI assistant, an app or an accessible website? [Talk to us](https://code-labor.com/?utm_source=github&utm_medium=repo&utm_campaign=ai-chat-sounds#kontakt).</sub>
