@@ -6,6 +6,8 @@
  *   - loops (thinking, listening) stop by themselves after 3 seconds at most
  *   - with "reduce motion" set in the system: half volume, no loops, no ticks (configurable)
  *   - repeated triggers are rate-limited per cue, so streaming text never turns into a drum roll
+ *   - cues the browser does not allow yet (autoplay policy) are skipped, never played late;
+ *     the first click, tap or key press unlocks sound
  * Sound should never be the only signal. Pair every cue with a visible state and, for status
  * changes, a live region message (see `announce`).
  */
@@ -15,6 +17,11 @@ export { CUES, FAMILIES };
 
 const CUE_MAP = Object.fromEntries(CUES.map((c) => [c.name, c]));
 const MAX_LOOP_MS = 3000;
+// How long play() waits for a suspended AudioContext to resume. Inside a user gesture the
+// browser resumes it within a few milliseconds; without one it stays suspended.
+const RESUME_WAIT_MS = 100;
+// Events that count as a user gesture for the autoplay policy of current browsers.
+const UNLOCK_EVENTS = ['pointerdown', 'pointerup', 'touchend', 'keydown'];
 
 const DEFAULTS = {
   family: 'soft',
@@ -113,6 +120,55 @@ export function createChatSounds(options = {}) {
     return ctx;
   }
 
+  /*
+   * Browsers keep an AudioContext suspended until the page has had a user gesture.
+   * A sound started on a suspended context does not fail: it waits and plays at the first
+   * click, together with every other cue that came before, long after its moment.
+   * So play() only starts a sound on a running context and skips it otherwise.
+   */
+  async function running(c) {
+    if (c.state === 'running') return true;
+    let timer;
+    try {
+      await Promise.race([c.resume(), new Promise((resolve) => (timer = setTimeout(resolve, RESUME_WAIT_MS)))]);
+    } catch {
+      // resume() rejects on a closed context; the state check below covers that
+    } finally {
+      clearTimeout(timer);
+    }
+    return c.state === 'running';
+  }
+
+  // The first gesture on the page resumes the context, so later cues play even when
+  // the gesture itself had no sound (and Safari, which only resumes inside a gesture, joins in).
+  const doc = globalThis.document;
+  let unlockAttached = false;
+
+  function unlock() {
+    if (!state.enabled) return;
+    const c = context();
+    if (!c || c.state === 'running') return detachUnlock();
+    c.resume().then(
+      () => {
+        if (c.state === 'running') detachUnlock();
+      },
+      () => {},
+    );
+  }
+
+  function attachUnlock() {
+    if (unlockAttached || !doc?.addEventListener) return;
+    if (ctx?.state === 'running') return;
+    for (const type of UNLOCK_EVENTS) doc.addEventListener(type, unlock, { capture: true, passive: true });
+    unlockAttached = true;
+  }
+
+  function detachUnlock() {
+    if (!unlockAttached) return;
+    for (const type of UNLOCK_EVENTS) doc.removeEventListener(type, unlock, { capture: true });
+    unlockAttached = false;
+  }
+
   function decode(c, data) {
     return new Promise((resolve, reject) => {
       const result = c.decodeAudioData(data, resolve, reject);
@@ -143,7 +199,9 @@ export function createChatSounds(options = {}) {
   }
 
   /**
-   * Play a cue. Resolves to true if it played.
+   * Play a cue. Resolves to true if it played, false if it was skipped: sound is off,
+   * the cue came too soon after the last one, the file did not load, or the browser does not
+   * allow audio yet because the page has not had a click, tap or key press (autoplay policy).
    * `force: true` plays even while sound is off: use it only for an explicit user action,
    * such as a "preview" button in your sound settings. `family` plays one cue from another
    * family without changing the user's setting (also meant for previews).
@@ -167,6 +225,7 @@ export function createChatSounds(options = {}) {
       console.warn(err);
       return false;
     }
+    if (!(await running(c))) return false; // blocked by the autoplay policy: skip, don't queue
     if (!force && !state.enabled) return false; // turned off while loading
     if (meta.loop) stop(name);
     const source = c.createBufferSource();
@@ -207,13 +266,21 @@ export function createChatSounds(options = {}) {
     for (const name of [...loops.keys()]) stop(name);
   }
 
+  // A returning visitor who turned sound on: the context can only start after a gesture.
+  if (state.enabled) attachUnlock();
+
   return {
     play,
     stop,
     stopAll,
     setEnabled(on) {
-      if (!on) stopAll();
-      else context();
+      if (!on) {
+        stopAll();
+        detachUnlock();
+      } else {
+        context();
+        attachUnlock();
+      }
       update({ enabled: Boolean(on) });
     },
     setVolume(volume) {
@@ -236,6 +303,7 @@ export function createChatSounds(options = {}) {
     },
     destroy() {
       stopAll();
+      detachUnlock();
       media?.removeEventListener?.('change', onMediaChange);
       listeners.clear();
       buffers.clear();

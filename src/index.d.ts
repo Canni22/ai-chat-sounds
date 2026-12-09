@@ -74,8 +74,11 @@ export interface ChatSoundsState {
 
 export interface ChatSounds {
   /**
-   * Resolves to true if the cue played. `force` plays while sound is off and `family` plays from
-   * another family without changing the setting: both are meant for explicit previews only.
+   * Resolves to true if the cue played, false if it was skipped: sound is off, the cue came too
+   * soon after the last one, the file did not load, or the browser does not allow audio yet
+   * because the page has not had a click, tap or key press. Skipped cues are never played later.
+   * `force` plays while sound is off and `family` plays from another family without changing
+   * the setting: both are meant for explicit previews only.
    */
   play(name: CueName, options?: { force?: boolean; family?: Family }): Promise<boolean>;
   /** Stop a running loop. */

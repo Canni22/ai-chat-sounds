@@ -31,13 +31,19 @@ class Source {
     this.onended?.();
   }
 }
+// Context.policy mimics the browser's autoplay policy:
+//   'running'  the page already had a gesture, the context starts running
+//   'gesture'  the context starts suspended and resume() works (a gesture is happening)
+//   'blocked'  the context starts suspended and resume() never settles (no gesture yet)
 class Context {
   constructor() {
-    this.state = 'running';
+    this.state = Context.policy === 'running' ? 'running' : 'suspended';
     this.currentTime = 0;
     this.destination = {};
     this.started = [];
+    this.resumes = 0;
     Context.last = this;
+    Context.created += 1;
   }
   createGain() {
     return { gain: new Param(1), connect: (n) => n };
@@ -49,9 +55,23 @@ class Context {
     return Promise.resolve({ duration: 0.1, data });
   }
   resume() {
+    this.resumes += 1;
+    if (Context.policy === 'blocked') return new Promise(() => {});
+    this.state = 'running';
     return Promise.resolve();
   }
   close() {}
+}
+
+// A document that records the listeners the player adds, so a test can fire a gesture.
+function fakeDocument() {
+  const listeners = new Map();
+  return {
+    listeners,
+    addEventListener: (type, fn) => listeners.set(type, fn),
+    removeEventListener: (type) => listeners.delete(type),
+    fire: (type) => listeners.get(type)?.(),
+  };
 }
 
 let fetched;
@@ -64,6 +84,9 @@ beforeEach(() => {
     setItem: (k, v) => store.set(k, String(v)),
   };
   globalThis.AudioContext = Context;
+  Context.policy = 'running';
+  Context.created = 0;
+  delete globalThis.document;
   globalThis.fetch = async (url) => {
     fetched.push(url);
     return { ok: true, status: 200, arrayBuffer: async () => new ArrayBuffer(8) };
@@ -192,6 +215,54 @@ test('subscribers get a new state object on every change', () => {
   s.setVolume(0.4);
   assert.equal(seen.length, 1);
   assert.notEqual(before, s.getState());
+});
+
+test('a cue the browser does not allow yet is skipped, not played late', async () => {
+  Context.policy = 'blocked';
+  const s = createChatSounds({ baseUrl: '/s', enabled: true, persist: false });
+  assert.equal(await s.play('message-receive'), false);
+  const c = Context.last;
+  assert.equal(c.started.length, 0, 'nothing may be scheduled on a suspended context');
+  c.state = 'running'; // the user clicks somewhere and the browser lets the context run
+  assert.equal(await s.play('answer-complete'), true);
+  assert.equal(c.started.length, 1, 'only the new cue plays, the skipped one stays skipped');
+});
+
+test('a cue played inside a gesture waits for the context to resume', async () => {
+  Context.policy = 'gesture';
+  const s = createChatSounds({ baseUrl: '/s', persist: false });
+  assert.equal(await s.play('notification', { force: true }), true);
+  assert.equal(Context.last.state, 'running');
+  assert.equal(Context.last.started.length, 1);
+});
+
+test('the first gesture unlocks sound for a returning visitor', async () => {
+  const doc = fakeDocument();
+  globalThis.document = doc;
+  Context.policy = 'gesture';
+  const s = createChatSounds({ baseUrl: '/s', enabled: true, persist: false });
+  assert.ok(doc.listeners.has('pointerdown') && doc.listeners.has('keydown'));
+  assert.equal(Context.created, 0, 'no audio context before the user does anything');
+  doc.fire('keydown');
+  await wait(0);
+  assert.equal(Context.last.state, 'running');
+  assert.equal(doc.listeners.size, 0, 'the listeners are gone once sound is unlocked');
+  assert.equal(await s.play('answer-complete'), true);
+});
+
+test('unlock listeners exist only while sound is on', () => {
+  const doc = fakeDocument();
+  globalThis.document = doc;
+  Context.policy = 'blocked';
+  const s = createChatSounds({ baseUrl: '/s', persist: false });
+  assert.equal(doc.listeners.size, 0);
+  s.setEnabled(true);
+  assert.equal(doc.listeners.size, 4);
+  s.setEnabled(false);
+  assert.equal(doc.listeners.size, 0);
+  s.setEnabled(true);
+  s.destroy();
+  assert.equal(doc.listeners.size, 0);
 });
 
 test('the metadata lists every cue for every family', () => {

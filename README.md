@@ -122,7 +122,7 @@ Use them in any app, game or prototype.
 | Call | What it does |
 |---|---|
 | `createChatSounds({ baseUrl, family, volume, enabled, persist, storageKey, reducedMotion, maxLoopMs })` | Creates the player. Only `baseUrl` is required |
-| `play(cue, { force, family })` | Plays a cue. Resolves to `true` if it played. `force` and `family` are for explicit previews only |
+| `play(cue, { force, family })` | Plays a cue. Resolves to `true` if it played and `false` if it was skipped (sound off, rate limit, file not loaded, audio not allowed yet). `force` and `family` are for explicit previews only |
 | `stop(cue)` / `stopAll()` | Stops running loops with a short fade |
 | `setEnabled(on)` / `setVolume(0..1)` / `setFamily('soft' \| 'bright')` | Changes the settings; they are saved in `localStorage` |
 | `subscribe(fn)` / `getState()` | For UI bindings: `{ enabled, volume, family, reducedMotion }` |
@@ -137,6 +137,9 @@ Use them in any app, game or prototype.
 - **Loops stop by themselves** after 3 seconds at most, and at once when sound is turned off (WCAG 1.4.2 Audio Control).
 - **Reduced motion is respected.** When the system asks for it: half volume, no loops, no ticks.
   Set `reducedMotion: 'mute'` to go silent instead, or `'ignore'` to opt out.
+- **No late sounds.** Browsers block audio until the user clicks, taps or presses a key on the page.
+  Cues that come before that are skipped instead of piling up and playing all at once later,
+  and the first click, tap or key press anywhere on the page turns sound on for the cues that follow.
 - **Quiet by design.** Each role has a fixed peak level (tick −27 dBFS up to attention −10 dBFS),
   and repeated cues are rate-limited, so streaming text never turns into a drum roll.
 
