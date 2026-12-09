@@ -7,7 +7,7 @@ Sound cues for AI chat interfaces: send, thinking, streaming, done, tool calls, 
 
 **[Listen to every sound and try the demo chat →](https://canni22.github.io/ai-chat-sounds/)**
 
-Code: MIT · Sounds: CC BY 4.0 · Web and React · No dependencies
+Code: MIT · Sounds: CC BY 4.0, credit required · Web and React · No dependencies
 
 <!-- Video with sound: drag an MP4 into this README in the GitHub editor -->
 
@@ -160,10 +160,11 @@ Sound design: [Canni](https://github.com/Canni22).
 ## License
 
 - **Code** (everything except `sounds/`): [MIT](LICENSE)
-- **Sounds** (`sounds/`): [CC BY 4.0](sounds/LICENSE). Free for any use, including commercial, as long as you give credit.
-  Please credit them like this, for example on your about or credits page:
+- **Sounds** (`sounds/`): © 2026 Caner Turan (Canni), licensed under [CC BY 4.0](sounds/LICENSE).
+  The copyright stays with Canni. You may use the sounds for any purpose, including commercial use,
+  only if you credit Canni and Lumino. Use this line, for example on your about or credits page:
 
-  > "AI Chat Sounds" by Canni (Code Labor), https://github.com/Canni22/ai-chat-sounds, CC BY 4.0
+  > "AI Chat Sounds" by Canni (Code Labor, sound designer of Lumino), https://github.com/Canni22/ai-chat-sounds, CC BY 4.0
 
 ---
 

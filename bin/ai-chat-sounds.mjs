@@ -21,7 +21,7 @@ if (command === 'copy') {
   cpSync(join(here, '..', 'sounds'), dest, { recursive: true });
   console.log(`Copied the sounds to ${dest}`);
   console.log(`Use it as baseUrl, e.g. createChatSounds({ baseUrl: '/${target.replace(/^public\/?/, '')}' })`);
-  console.log('The sounds are licensed under CC BY 4.0: credit "AI Chat Sounds by Canni (Code Labor)". See LICENSE in that folder.');
+  console.log('The sounds are © Caner Turan (Canni), licensed under CC BY 4.0. Credit is required: "AI Chat Sounds" by Canni (Code Labor, sound designer of Lumino). See LICENSE in that folder.');
   if (!existsSync(join(dest, 'soft'))) process.exit(1);
 } else if (command === 'list') {
   for (const c of CUES) console.log(`${c.name.padEnd(18)} ${c.group.padEnd(17)} ${c.when}`);
