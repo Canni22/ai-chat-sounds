@@ -1,6 +1,6 @@
 {
   "name": "ai-chat-sounds",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Sound cues for AI chat interfaces: send, thinking, streaming, done, tool calls, errors and voice. Off until users turn them on.",
   "type": "module",
   "exports": {
