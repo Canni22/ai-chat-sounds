@@ -9,7 +9,7 @@ Sound cues for AI chat interfaces: send, thinking, streaming, done, tool calls, 
 
 Code: MIT · Sounds: CC BY 4.0, credit required · Web and React · No dependencies
 
-<!-- Video with sound: drag an MP4 into this README in the GitHub editor -->
+https://github.com/user-attachments/assets/2ae0efee-2c66-4f22-b861-5f2d487fcd6d
 
 ## Why
 
