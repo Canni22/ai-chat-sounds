@@ -1,0 +1,54 @@
+# Publishes the package to npm. Runs when a release is published, or by hand
+# (Actions → "Publish to npm" → Run workflow). Needs the repository secret NPM_TOKEN:
+# an npm granular access token with read and write access to packages.
+name: Publish to npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # provenance: npm shows that this exact commit built the package
+
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Tests and sound check
+        run: |
+          npm test
+          npm run check
+
+      - name: Token vorhanden?
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::error::Das Secret NPM_TOKEN fehlt: Settings → Secrets and variables → Actions → New repository secret."
+            exit 1
+          fi
+
+      - name: Publish (skipped if this version is already on npm)
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "ai-chat-sounds@$VERSION" version >/dev/null 2>&1; then
+            echo "ai-chat-sounds@$VERSION is already on npm, nothing to do."
+            exit 0
+          fi
+          npm publish --provenance --access public

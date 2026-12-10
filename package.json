@@ -62,5 +62,9 @@
   },
   "bugs": {
     "url": "https://github.com/Canni22/ai-chat-sounds/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }
