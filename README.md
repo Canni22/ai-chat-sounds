@@ -25,11 +25,11 @@ Two families with the same recipes:
 ## Install
 
 ```sh
-npm install github:Canni22/ai-chat-sounds
+npm install ai-chat-sounds
 npx ai-chat-sounds copy public/sounds
 ```
 
-The package is not on npm yet, so the first line installs it from GitHub. The second line copies the sound files into your public folder. Then:
+The first line installs the package from npm. The second line copies the sound files into your public folder. Then:
 
 ```js
 import { createChatSounds } from 'ai-chat-sounds'
