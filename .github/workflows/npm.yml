@@ -1,6 +1,7 @@
 # Publishes the package to npm. Runs when a release is published, or by hand
-# (Actions → "Publish to npm" → Run workflow). Needs the repository secret NPM_TOKEN:
-# an npm granular access token with read and write access to packages.
+# (Actions → "Publish to npm" → Run workflow). Signs in with Trusted Publishing:
+# npm trusts this workflow directly, no token needed. The secret NPM_TOKEN is only
+# a fallback until Trusted Publishing is set up on npmjs.com, and can then be deleted.
 name: Publish to npm
 
 on:
@@ -33,14 +34,8 @@ jobs:
           npm test
           npm run check
 
-      - name: Token vorhanden?
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "::error::Das Secret NPM_TOKEN fehlt: Settings → Secrets and variables → Actions → New repository secret."
-            exit 1
-          fi
+      - name: npm with Trusted Publishing support
+        run: npm install --global npm@latest
 
       - name: Publish (skipped if this version is already on npm)
         env:
