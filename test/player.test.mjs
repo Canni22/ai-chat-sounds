@@ -168,6 +168,51 @@ test('loops never run longer than 3 seconds, whatever the option says', async ()
   assert.equal(delay, 3000);
 });
 
+test('a loop stopped while it is still loading does not start', async () => {
+  const s = createChatSounds({ baseUrl: '/s', enabled: true });
+  const pending = s.play('thinking');
+  s.stop('thinking'); // the answer came before the file was there
+  assert.equal(await pending, false);
+  assert.equal(Context.last.started.filter((x) => x.loop).length, 0);
+  await wait(320); // thinking may play every 300 ms at most
+  assert.equal(await s.play('thinking'), true, 'a later play starts it again');
+  s.stopAll();
+});
+
+test('stopAll and a new family also stop loops that are still loading', async () => {
+  const s = createChatSounds({ baseUrl: '/s', enabled: true });
+  const a = s.play('listening');
+  s.stopAll();
+  assert.equal(await a, false);
+  const b = s.play('thinking');
+  s.setFamily('bright');
+  assert.equal(await b, false);
+  assert.equal(Context.last.started.length, 0);
+});
+
+test('playing a loop again restarts it and keeps one running', async () => {
+  const s = createChatSounds({ baseUrl: '/s', enabled: true });
+  await s.play('thinking');
+  await wait(320);
+  await s.play('thinking');
+  const loops = Context.last.started.filter((x) => x.loop);
+  assert.equal(loops.length, 2);
+  assert.deepEqual(loops.map((x) => x.stopped), [true, false]);
+  s.stopAll();
+});
+
+test('options passed as undefined keep their defaults', async () => {
+  const s = createChatSounds({ baseUrl: '/s', volume: undefined, persist: undefined, maxLoopMs: undefined, family: undefined, reducedMotion: undefined, storageKey: undefined });
+  assert.equal(s.getState().volume, 0.7);
+  assert.equal(s.getState().family, 'soft');
+  s.setEnabled(true);
+  assert.ok(globalThis.localStorage.getItem('ai-chat-sounds'), 'the choice is remembered under the default key');
+  await s.play('thinking');
+  await wait(20);
+  assert.equal(Context.last.started.at(-1).stopped, false, 'the loop keeps its 3 seconds');
+  s.stopAll();
+});
+
 test('turning sound off stops running loops', async () => {
   const s = createChatSounds({ baseUrl: '/s', enabled: true });
   await s.play('thinking');

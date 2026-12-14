@@ -64,13 +64,15 @@ function writeStored(key, state) {
  * @returns {import('./index').ChatSounds}
  */
 export function createChatSounds(options = {}) {
-  const opts = { ...DEFAULTS, ...options };
+  // An option passed as undefined (for example forwarded from an empty config) keeps its default.
+  const opts = { ...DEFAULTS };
+  for (const [key, value] of Object.entries(options ?? {})) if (value !== undefined) opts[key] = value;
   if (!opts.baseUrl) {
     throw new Error('ai-chat-sounds: pass `baseUrl`, the URL of the folder that holds the sound files. Copy them with `npx ai-chat-sounds copy public/sounds`.');
   }
   if (!FAMILIES.includes(opts.family)) throw new Error(`ai-chat-sounds: unknown family "${opts.family}". Use one of: ${FAMILIES.join(', ')}.`);
   const base = String(opts.baseUrl).replace(/\/?$/, '/');
-  const maxLoopMs = Math.min(MAX_LOOP_MS, Math.max(0, opts.maxLoopMs));
+  const maxLoopMs = Number.isFinite(Number(opts.maxLoopMs)) ? Math.min(MAX_LOOP_MS, Math.max(0, Number(opts.maxLoopMs))) : MAX_LOOP_MS;
 
   const media = typeof globalThis.matchMedia === 'function' ? globalThis.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const reduced = () => opts.reducedMotion !== 'ignore' && Boolean(media?.matches);
@@ -87,6 +89,10 @@ export function createChatSounds(options = {}) {
   const buffers = new Map();
   const lastPlayed = new Map();
   const loops = new Map();
+  // Counts stop() per loop and stopAll() overall, so a loop that is still loading when it is
+  // stopped does not start afterwards.
+  const stops = new Map();
+  let stopAllCount = 0;
   let ctx = null;
   let master = null;
 
@@ -103,7 +109,7 @@ export function createChatSounds(options = {}) {
 
   function onMediaChange() {
     update({ reducedMotion: reduced() });
-    if (state.reducedMotion) for (const name of [...loops.keys()]) stop(name);
+    if (state.reducedMotion) stopAll();
   }
   media?.addEventListener?.('change', onMediaChange);
 
@@ -216,6 +222,8 @@ export function createChatSounds(options = {}) {
       if (now - (lastPlayed.get(name) ?? -Infinity) < meta.minInterval) return false;
       lastPlayed.set(name, now);
     }
+    const stopsBefore = stops.get(name) ?? 0;
+    const stopAllBefore = stopAllCount;
     const c = context();
     if (!c) return false;
     let audio;
@@ -227,7 +235,8 @@ export function createChatSounds(options = {}) {
     }
     if (!(await running(c))) return false; // blocked by the autoplay policy: skip, don't queue
     if (!force && !state.enabled) return false; // turned off while loading
-    if (meta.loop) stop(name);
+    if (meta.loop && ((stops.get(name) ?? 0) !== stopsBefore || stopAllCount !== stopAllBefore)) return false; // stopped while loading
+    if (meta.loop) fadeOut(name);
     const source = c.createBufferSource();
     source.buffer = audio;
     if (meta.vary) source.playbackRate.value = 1 + (Math.random() * 2 - 1) * meta.vary;
@@ -236,7 +245,7 @@ export function createChatSounds(options = {}) {
     gain.connect(master);
     if (meta.loop) {
       source.loop = true;
-      const timer = setTimeout(() => stop(name), maxLoopMs);
+      const timer = setTimeout(() => fadeOut(name), maxLoopMs);
       loops.set(name, { source, gain, timer });
       source.onended = () => {
         if (loops.get(name)?.source === source) loops.delete(name);
@@ -246,8 +255,13 @@ export function createChatSounds(options = {}) {
     return true;
   }
 
-  /** Stop a running loop with a short fade. */
+  /** Stop a loop with a short fade, also one that is still loading. */
   function stop(name) {
+    stops.set(name, (stops.get(name) ?? 0) + 1);
+    fadeOut(name);
+  }
+
+  function fadeOut(name) {
     const running = loops.get(name);
     if (!running) return;
     loops.delete(name);
@@ -263,7 +277,8 @@ export function createChatSounds(options = {}) {
   }
 
   function stopAll() {
-    for (const name of [...loops.keys()]) stop(name);
+    stopAllCount += 1;
+    for (const name of [...loops.keys()]) fadeOut(name);
   }
 
   // A returning visitor who turned sound on: the context can only start after a gesture.

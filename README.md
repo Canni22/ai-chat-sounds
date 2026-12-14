@@ -123,7 +123,7 @@ Use them in any app, game or prototype.
 |---|---|
 | `createChatSounds({ baseUrl, family, volume, enabled, persist, storageKey, reducedMotion, maxLoopMs })` | Creates the player. Only `baseUrl` is required |
 | `play(cue, { force, family })` | Plays a cue. Resolves to `true` if it played and `false` if it was skipped (sound off, rate limit, file not loaded, audio not allowed yet). `force` and `family` are for explicit previews only |
-| `stop(cue)` / `stopAll()` | Stops running loops with a short fade |
+| `stop(cue)` / `stopAll()` | Stops loops with a short fade, also ones that are still loading |
 | `setEnabled(on)` / `setVolume(0..1)` / `setFamily('soft' \| 'bright')` | Changes the settings; they are saved in `localStorage` |
 | `subscribe(fn)` / `getState()` | For UI bindings: `{ enabled, volume, family, reducedMotion }` |
 | `preload(cues?)` | Loads sounds ahead of time |

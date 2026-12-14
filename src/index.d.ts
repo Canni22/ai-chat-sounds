@@ -81,7 +81,7 @@ export interface ChatSounds {
    * the setting: both are meant for explicit previews only.
    */
   play(name: CueName, options?: { force?: boolean; family?: Family }): Promise<boolean>;
-  /** Stop a running loop. */
+  /** Stop a loop with a short fade, also one that is still loading and has not started yet. */
   stop(name: CueName): void;
   stopAll(): void;
   setEnabled(enabled: boolean): void;

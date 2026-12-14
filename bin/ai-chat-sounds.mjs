@@ -9,6 +9,16 @@ import { fileURLToPath } from 'node:url';
 import { CUES } from '../src/cues.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
+
+// The URL the copied folder is served at: public/ (Vite, Next.js, Astro) and static/ (SvelteKit)
+// are served from the site root. Works for Windows paths too.
+function baseUrlFor(folder) {
+  const p = folder.replace(/\\/g, '/').replace(/\/+$/, '');
+  const m = p.match(/(?:^|\/)(?:public|static)(\/.*)?$/);
+  if (m) return m[1] || '/';
+  if (/^([a-zA-Z]:)?\//.test(p)) return `/${p.split('/').pop()}`;
+  return `/${p.replace(/^(\.\/)+/, '')}`;
+}
 const [command, target] = process.argv.slice(2);
 
 if (command === 'copy') {
@@ -20,7 +30,7 @@ if (command === 'copy') {
   mkdirSync(dest, { recursive: true });
   cpSync(join(here, '..', 'sounds'), dest, { recursive: true });
   console.log(`Copied the sounds to ${dest}`);
-  console.log(`Use it as baseUrl, e.g. createChatSounds({ baseUrl: '/${target.replace(/^public\/?/, '')}' })`);
+  console.log(`Use it as baseUrl, e.g. createChatSounds({ baseUrl: '${baseUrlFor(target)}' })`);
   console.log('The sounds are © Caner Turan (Canni), licensed under CC BY 4.0. Credit is required: "AI Chat Sounds" by Canni (Code Labor, sound designer of Lumino). See LICENSE in that folder.');
   if (!existsSync(join(dest, 'soft'))) process.exit(1);
 } else if (command === 'list') {
