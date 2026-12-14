@@ -1,7 +1,7 @@
 # Publishes the package to npm. Runs when a release is published, or by hand
 # (Actions → "Publish to npm" → Run workflow). Signs in with Trusted Publishing:
-# npm trusts this workflow directly, no token needed. The secret NPM_TOKEN is only
-# a fallback until Trusted Publishing is set up on npmjs.com, and can then be deleted.
+# npm trusts this workflow directly (set up on npmjs.com under the package's settings),
+# no token is involved.
 name: Publish to npm
 
 on:
@@ -38,12 +38,10 @@ jobs:
         run: npm install --global npm@latest
 
       - name: Publish (skipped if this version is already on npm)
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           VERSION=$(node -p "require('./package.json').version")
           if npm view "ai-chat-sounds@$VERSION" version >/dev/null 2>&1; then
             echo "ai-chat-sounds@$VERSION is already on npm, nothing to do."
             exit 0
           fi
-          npm publish --provenance --access public
+          npm publish --provenance --access public --loglevel verbose
