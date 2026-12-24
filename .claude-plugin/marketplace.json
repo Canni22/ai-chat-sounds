@@ -1,0 +1,15 @@
+{
+  "name": "ai-chat-sounds",
+  "description": "Quiet sounds for the chat or AI app you are building",
+  "owner": {
+    "name": "Canni (Code Labor)",
+    "url": "https://github.com/Canni22"
+  },
+  "plugins": [
+    {
+      "name": "ai-chat-sounds",
+      "source": "./claude-plugin",
+      "description": "Claude builds quiet sounds into your chat or AI app: send, thinking, done, tool calls, approvals, errors and voice. Off until your users turn them on."
+    }
+  ]
+}

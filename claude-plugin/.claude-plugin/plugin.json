@@ -1,0 +1,14 @@
+{
+  "name": "ai-chat-sounds",
+  "displayName": "AI Chat Sounds",
+  "version": "0.1.0",
+  "description": "Claude builds quiet sounds into your chat or AI app: send, thinking, done, tool calls, approvals, errors and voice. Off until your users turn them on.",
+  "author": {
+    "name": "Canni (Code Labor)",
+    "url": "https://github.com/Canni22"
+  },
+  "homepage": "https://canni22.github.io/ai-chat-sounds/",
+  "repository": "https://github.com/Canni22/ai-chat-sounds",
+  "license": "MIT",
+  "keywords": ["sounds", "chat", "chatbot", "ai", "accessibility", "react"]
+}

@@ -59,6 +59,20 @@ function SoundSwitch() {
 }
 ```
 
+### With Claude
+
+The plugin for Claude Code builds the sounds into your app for you:
+
+```
+/plugin install ai-chat-sounds --marketplace Canni22/ai-chat-sounds
+```
+
+Then open your project and type `/ai-chat-sounds:add`. Claude picks a few fitting moments, adds the sounds, the switch and
+the credit line, and keeps the [accessibility rules](#accessibility) below. You can also just ask: "Which sound fits an
+approval?"
+
+To hear when Claude Code itself is done or needs you, take [Calm Agent Sounds](https://github.com/Canni22/calm-agent-sounds).
+
 ### Just the files
 
 Every sound is a small WAV file (44.1 kHz, mono, 16-bit) in [`sounds/soft`](sounds/soft) and [`sounds/bright`](sounds/bright).

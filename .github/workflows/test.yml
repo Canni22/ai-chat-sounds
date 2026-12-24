@@ -16,3 +16,8 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+      - name: Check the plugin for Claude
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin validate . --strict
+          claude plugin validate ./claude-plugin --strict
