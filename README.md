@@ -36,6 +36,10 @@ import { createChatSounds } from 'ai-chat-sounds'
 
 const sounds = createChatSounds({ baseUrl: '/sounds' }) // off until the user opts in
 
+// soundSwitch is a <button role="switch">
+const show = () => soundSwitch.setAttribute('aria-checked', sounds.getState().enabled)
+sounds.subscribe(show)
+show() // the choice from the last visit
 soundSwitch.onclick = () => sounds.setEnabled(!sounds.getState().enabled)
 
 sounds.play('message-send')
@@ -58,6 +62,8 @@ function SoundSwitch() {
   )
 }
 ```
+
+This also works with server rendering, for example in Next.js.
 
 ### With Claude
 
@@ -140,6 +146,7 @@ Use them in any app, game or prototype.
 | `stop(cue)` / `stopAll()` | Stops loops with a short fade, also ones that are still loading |
 | `setEnabled(on)` / `setVolume(0..1)` / `setFamily('soft' \| 'bright')` | Changes the settings; they are saved in `localStorage` |
 | `subscribe(fn)` / `getState()` | For UI bindings: `{ enabled, volume, family, reducedMotion }` |
+| `getServerState()` | The same without the saved choice, for bindings with server rendering. `useChatSounds` uses it |
 | `preload(cues?)` | Loads sounds ahead of time |
 | `announce(message, { politeness })` | Puts a status message into a hidden live region for screen readers |
 

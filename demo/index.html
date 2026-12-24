@@ -118,6 +118,10 @@ npx ai-chat-sounds copy public/sounds</code></pre>
 
 const sounds = createChatSounds({ baseUrl: '/sounds' }) // off until the user opts in
 
+// soundSwitch is a &lt;button role="switch"&gt;
+const show = () =&gt; soundSwitch.setAttribute('aria-checked', sounds.getState().enabled)
+sounds.subscribe(show)
+show() // the choice from the last visit
 soundSwitch.onclick = () =&gt; sounds.setEnabled(!sounds.getState().enabled)
 
 sounds.play('message-send')

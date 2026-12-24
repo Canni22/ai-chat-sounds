@@ -14,7 +14,8 @@ import { useSyncExternalStore } from 'react';
  * @param {import('./index').ChatSounds} sounds
  */
 export function useChatSounds(sounds) {
-  const state = useSyncExternalStore(sounds.subscribe, sounds.getState, sounds.getState);
+  // With server rendering, React first repeats the server's render and then switches to the saved choice.
+  const state = useSyncExternalStore(sounds.subscribe, sounds.getState, sounds.getServerState);
   return {
     ...state,
     play: sounds.play,

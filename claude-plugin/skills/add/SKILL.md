@@ -80,13 +80,16 @@ sounds.play('answer-complete') // only for a full reply, not after an error or a
 announce('Answer ready')       // for screen readers, unless the app already says it
 ```
 
-Add a switch where people look for settings, or in the chat's header:
+Add a switch where people look for settings, or in the chat's header. It has to show the choice from the last visit:
 
 ```js
+// soundSwitch is a <button role="switch">
+const show = () => soundSwitch.setAttribute('aria-checked', sounds.getState().enabled)
+sounds.subscribe(show)
+show()
 soundSwitch.onclick = () => {
   const on = !sounds.getState().enabled
   sounds.setEnabled(on)
-  soundSwitch.setAttribute('aria-checked', String(on)) // a button with role="switch"
   if (on) sounds.play('toggle-on') // lets them hear that it works
 }
 ```
@@ -96,7 +99,7 @@ In React, `useChatSounds(sounds)` from `ai-chat-sounds/react` returns `enabled`,
 What goes wrong easily:
 
 - **`useChat` from the AI SDK:** play `answer-complete` in `onFinish`, unless `isAbort`, `isDisconnect` or `isError` is set. `status` tells the rest: `submitted` is `thinking`, `streaming` is `answer-start`, `error` is `error`.
-- **Server rendering:** only the browser knows the saved choice. Show the switch after mounting. Otherwise React reports a hydration error for everyone who turned sound on before.
+- **An older version:** if the app already has `ai-chat-sounds`, update it to 0.1.3 or later. Before that, React reported a hydration error with server rendering, for example in Next.js.
 - **Content Security Policy:** the player loads its files with `fetch`, so `connect-src` has to allow them.
 
 **Not a web app?** Use the WAV files. `npx ai-chat-sounds copy <folder>` works in any folder, and they are in `sounds/` on https://github.com/Canni22/ai-chat-sounds. Keep the `LICENSE` file next to them, and build the rules below yourself. Respect the silent switch: audio session category `ambient` on iOS, `USAGE_ASSISTANCE_SONIFICATION` on Android, `playsInSilentMode: false` with `expo-audio`.

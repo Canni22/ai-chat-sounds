@@ -77,10 +77,16 @@ export function createChatSounds(options = {}) {
   const media = typeof globalThis.matchMedia === 'function' ? globalThis.matchMedia('(prefers-reduced-motion: reduce)') : null;
   const reduced = () => opts.reducedMotion !== 'ignore' && Boolean(media?.matches);
 
-  let state = Object.freeze({
+  // What a server renders: it knows the options, but not the saved choice or the system settings.
+  const serverState = Object.freeze({
     enabled: Boolean(opts.enabled),
     volume: clamp(opts.volume),
     family: opts.family,
+    reducedMotion: false,
+  });
+
+  let state = Object.freeze({
+    ...serverState,
     ...(opts.persist ? readStored(opts.storageKey) : {}),
     reducedMotion: reduced(),
   });
@@ -315,6 +321,9 @@ export function createChatSounds(options = {}) {
     },
     getState() {
       return state;
+    },
+    getServerState() {
+      return serverState;
     },
     destroy() {
       stopAll();

@@ -90,6 +90,11 @@ export interface ChatSounds {
   preload(names?: CueName[]): Promise<AudioBuffer[]>;
   subscribe(listener: (state: ChatSoundsState) => void): () => void;
   getState(): ChatSoundsState;
+  /**
+   * The state without the saved choice, which only the browser knows. For server rendering:
+   * the first render in the browser has to match the server's. `useChatSounds` does this for you.
+   */
+  getServerState(): ChatSoundsState;
   destroy(): void;
 }
 

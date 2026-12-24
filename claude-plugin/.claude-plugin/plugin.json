@@ -1,7 +1,7 @@
 {
   "name": "ai-chat-sounds",
   "displayName": "AI Chat Sounds",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Claude builds quiet sounds into your chat or AI app: send, thinking, done, tool calls, approvals, errors and voice. Off until your users turn them on.",
   "author": {
     "name": "Canni (Code Labor)",

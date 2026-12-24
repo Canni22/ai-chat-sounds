@@ -129,6 +129,18 @@ test('remembers the user choice', () => {
   assert.deepEqual({ ...b.getState() }, { enabled: true, volume: 0.3, family: 'bright', reducedMotion: false });
 });
 
+test('the server state knows the options, but not the saved choice', () => {
+  const options = { baseUrl: '/s', volume: 0.4, family: 'bright' };
+  media.matches = true;
+  const s = createChatSounds(options);
+  s.setEnabled(true);
+  s.setVolume(0.9);
+  const next = createChatSounds(options); // the next visit
+  assert.deepEqual({ ...next.getState() }, { enabled: true, volume: 0.9, family: 'bright', reducedMotion: true });
+  assert.deepEqual({ ...next.getServerState() }, { enabled: false, volume: 0.4, family: 'bright', reducedMotion: false });
+  assert.equal(next.getServerState(), next.getServerState()); // React asks for the same object every time
+});
+
 test('does not persist when persist is false', () => {
   createChatSounds({ baseUrl: '/s', persist: false }).setEnabled(true);
   assert.equal(createChatSounds({ baseUrl: '/s' }).getState().enabled, false);
