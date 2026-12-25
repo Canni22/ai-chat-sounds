@@ -17,6 +17,8 @@ done and errors."
 Claude looks at your app, picks a few fitting moments, adds the sounds, a switch and the credit line, and tells you which
 sound plays when. It also answers questions such as "Which sound fits an approval?".
 
+For a new version, type `/plugin`, open Marketplaces, choose `ai-chat-sounds` and then Update marketplace.
+
 The plugin itself is one text file with instructions. It runs nothing by itself. The sounds come from the npm package
 [`ai-chat-sounds`](https://www.npmjs.com/package/ai-chat-sounds).
 

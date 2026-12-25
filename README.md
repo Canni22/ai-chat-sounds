@@ -77,6 +77,8 @@ Then open your project and type `/ai-chat-sounds:add`. Claude picks a few fittin
 the credit line, and keeps the [accessibility rules](#accessibility) below. You can also just ask: "Which sound fits an
 approval?"
 
+For a new version, type `/plugin`, open Marketplaces, choose `ai-chat-sounds` and then Update marketplace.
+
 To hear when Claude Code itself is done or needs you, take [Calm Agent Sounds](https://github.com/Canni22/calm-agent-sounds).
 
 ### Just the files
